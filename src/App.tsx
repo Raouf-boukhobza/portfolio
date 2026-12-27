@@ -30,6 +30,7 @@ import {
   GitBranch
 } from 'lucide-react';
 import { RiveCaseStudy } from './components/RiveCaseStudy';
+import { HangingWorkPass } from './components/HangingWorkPass';
 
 const fadeInUp = {
   initial: { opacity: 0, y: 15 },
@@ -627,7 +628,6 @@ function App() {
   const [activeSection, setActiveSection] = useState('hero');
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
-  const [imageError, setImageError] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [caseStudyOpen, setCaseStudyOpen] = useState(false);
 
@@ -898,12 +898,12 @@ function App() {
       </nav>
 
       {/* Hero Section */}
-      <section id="hero" className="relative overflow-hidden pt-36 pb-20 md:pt-48 md:pb-28">
+      <section id="hero" className="relative overflow-hidden pt-36 pb-16 lg:pb-0 lg:pt-0">
         <div className="relative z-10 max-w-5xl mx-auto px-6 sm:px-8">
-          <div className="grid md:grid-cols-12 gap-12 items-center">
+          <div className="flex flex-col lg:grid lg:min-h-[760px] lg:grid-cols-12 lg:items-center lg:gap-12">
 
             {/* Hero Content */}
-            <div className="md:col-span-7 space-y-8">
+            <div className="lg:col-span-7 space-y-8 lg:py-24">
               <motion.div
                 initial="initial"
                 animate="animate"
@@ -977,32 +977,11 @@ function App() {
               </motion.div>
             </div>
 
-            {/* Hero Profile Image */}
-            <div className="md:col-span-5 flex justify-center md:justify-end">
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.15 }}
-                className="relative"
-              >
-                <div className="absolute inset-0 border border-zinc-200 translate-x-3 translate-y-3" />
-                <div className="relative w-72 h-72 sm:w-80 sm:h-80 md:w-96 md:h-96 bg-[#fafaf9] border border-zinc-200 p-2.5 shadow-sm">
-                  <div className="w-full h-full overflow-hidden bg-zinc-100 relative">
-                    {!imageError ? (
-                      <img
-                        src="/profile.png"
-                        alt="Abderraouf Boukhobza"
-                        className="w-full h-full object-cover"
-                        onError={() => setImageError(true)}
-                      />
-                    ) : (
-                      <div className="absolute inset-0 flex items-center justify-center bg-zinc-50 font-bold text-zinc-300 text-3xl uppercase tracking-wider select-none">
-                        RB
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </motion.div>
+            {/* Hanging Work Pass */}
+            <div className="relative mt-10 flex justify-center lg:col-span-5 lg:mt-0 lg:justify-end lg:self-stretch">
+              <div className="pointer-events-none relative z-20 flex justify-center lg:absolute lg:right-0 lg:top-0 lg:-translate-x-10 xl:-translate-x-5 2xl:translate-x-0">
+                <HangingWorkPass />
+              </div>
             </div>
 
           </div>
