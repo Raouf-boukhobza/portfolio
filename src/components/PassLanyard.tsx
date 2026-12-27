@@ -1,34 +1,34 @@
 import { useId, type RefObject } from 'react';
 
 interface PassLanyardProps {
-  leftStrap: RefObject<SVGPathElement>;
-  rightStrap: RefObject<SVGPathElement>;
+  strap: RefObject<SVGPathElement>;
+  center: RefObject<SVGPathElement>;
   length: number;
   stacked: boolean;
 }
 
-export function PassLanyard({ leftStrap, rightStrap, length, stacked }: PassLanyardProps) {
+export function PassLanyard({ strap, center, length, stacked }: PassLanyardProps) {
   const id = useId();
-  // Hide the desktop attachment behind the header instead of showing two
-  // disconnected ends above the navigation. Mobile stacks below the copy.
   const reveal = stacked ? 0 : 84;
 
   return (
     <svg className="pass-lanyard" width="380" height="200" viewBox="-190 0 380 200" aria-hidden="true">
       <defs>
-        {[
-          { side: 'left', lit: '#51627a', shaded: '#253247' },
-          { side: 'right', lit: '#42556e', shaded: '#1c283b' },
-        ].map(({ side, lit, shaded }) => (
-          <linearGradient key={side} id={`${id}-${side}`} gradientUnits="userSpaceOnUse" x2="0" y2={length}>
-            <stop offset={reveal / length} stopColor={lit} stopOpacity="0" />
-            <stop offset={(reveal + 10) / length} stopColor={lit} />
-            <stop offset="1" stopColor={shaded} />
-          </linearGradient>
-        ))}
+        <path id={`${id}-center`} ref={center} />
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x2="0" y2={length}>
+          <stop offset={reveal / length} stopColor="var(--pass-blue)" stopOpacity="0" />
+          <stop offset={(reveal + 10) / length} stopColor="var(--pass-blue)" />
+          <stop offset="1" stopColor="#202c69" />
+        </linearGradient>
+        <linearGradient id={`${id}-print`} gradientUnits="userSpaceOnUse" x2="0" y2={length}>
+          <stop offset={(reveal + 5) / length} stopColor="#c7d2fe" stopOpacity="0" />
+          <stop offset={(reveal + 14) / length} stopColor="#c7d2fe" stopOpacity=".8" />
+        </linearGradient>
       </defs>
-      <path ref={rightStrap} fill={`url(#${id}-right)`} />
-      <path ref={leftStrap} fill={`url(#${id}-left)`} />
+      <path ref={strap} fill={`url(#${id})`} />
+      <text className="pass-lanyard__print" fill={`url(#${id}-print)`} dy="2.5">
+        <textPath href={`#${id}-center`} startOffset={stacked ? '60%' : '78%'} textAnchor="middle">All access</textPath>
+      </text>
     </svg>
   );
 }

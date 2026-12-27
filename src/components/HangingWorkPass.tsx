@@ -67,16 +67,14 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-function ribbonPath(startX: number, clipX: number, clipY: number, flex: number, scale: number) {
-  // One tapered outline avoids the seams and flicker of overlapping strokes.
-  const side = Math.sign(startX);
+function ribbonPaths(clipX: number, clipY: number, flex: number, scale: number) {
   const points = [
-    { x: startX, y: -12 },
-    { x: startX * 0.88 + flex, y: clipY * 0.38 },
-    { x: clipX + side * 18 * scale + flex, y: clipY * 0.79 },
+    { x: 0, y: -12 },
+    { x: clipX * 0.27 + flex, y: clipY * 0.38 },
+    { x: clipX * 0.72 + flex, y: clipY * 0.79 },
     { x: clipX, y: clipY },
   ];
-  const halfWidths = [9, 9, 8, 4];
+  const halfWidths = [13, 13, 12, 12];
   const offset = (direction: number) => points.map(({ x, y }, index) => {
     if (index === 0) return `${x + direction * halfWidths[0] * scale} ${y}`;
     const before = points[Math.max(index - 1, 0)];
@@ -88,7 +86,11 @@ function ribbonPath(startX: number, clipX: number, clipY: number, flex: number, 
   });
   const [a, b, c, d] = offset(1);
   const [e, f, g, h] = offset(-1);
-  return `M ${a} C ${b} ${c} ${d} L ${h} C ${g} ${f} ${e} Z`;
+  const [start, control1, control2, end] = points.map(({ x, y }) => `${x} ${y}`);
+  return {
+    outline: `M ${a} C ${b} ${c} ${d} L ${h} C ${g} ${f} ${e} Z`,
+    center: `M ${start} C ${control1} ${control2} ${end}`,
+  };
 }
 
 function getCardSpec(vw: number): CardSpec {
@@ -165,8 +167,8 @@ export function HangingWorkPass() {
   const rigRef = useRef<HTMLDivElement>(null);
   const pendulumRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const leftStrap = useRef<SVGPathElement>(null);
-  const rightStrap = useRef<SVGPathElement>(null);
+  const strap = useRef<SVGPathElement>(null);
+  const strapCenter = useRef<SVGPathElement>(null);
   const simRef = useRef<Sim | null>(null);
   if (!simRef.current) simRef.current = createSim();
 
@@ -200,15 +202,15 @@ export function HangingWorkPass() {
       cardRef.current.style.transform = `perspective(950px) rotate(${s.tilt}rad) rotateY(${twist}deg) rotateX(${pitch}deg)`;
     }
 
-    // Both ribbons start at fixed points and end at the moving clip.
-    const spread = s.w * 0.23;
+    // The strap bends between the fixed anchor and the moving clasp.
     const scale = s.w / BASE_CARD_W;
-    const clipRadius = s.r - 15 * scale;
+    const clipRadius = s.r - 36 * scale;
     const clipX = Math.sin(s.angle) * clipRadius;
     const clipY = Math.cos(s.angle) * clipRadius;
     const flex = clamp(-s.omega * 3, -12, 12);
-    leftStrap.current?.setAttribute('d', ribbonPath(-spread, clipX, clipY, flex, scale));
-    rightStrap.current?.setAttribute('d', ribbonPath(spread, clipX, clipY, flex, scale));
+    const ribbon = ribbonPaths(clipX, clipY, flex, scale);
+    strap.current?.setAttribute('d', ribbon.outline);
+    strapCenter.current?.setAttribute('d', ribbon.center);
   }, []);
 
   /**
@@ -536,7 +538,7 @@ export function HangingWorkPass() {
       className="hanging-rig"
       style={{ width: spec.w, height: rigHeight }}
     >
-      <PassLanyard leftStrap={leftStrap} rightStrap={rightStrap} length={spec.r} stacked={spec.stacked} />
+      <PassLanyard strap={strap} center={strapCenter} length={spec.r} stacked={spec.stacked} />
       <div ref={pendulumRef} className="hanging-pendulum">
         <div className="work-card__clip" style={{ top: cardTop, fontSize: 16 * scale }} aria-hidden="true"><span /></div>
         <div
@@ -567,33 +569,40 @@ export function HangingWorkPass() {
             <div className="work-card__edge work-card__edge--right" aria-hidden="true" />
             <div className="work-card__edge work-card__edge--top" aria-hidden="true" />
             <div className="work-card__edge work-card__edge--bottom" aria-hidden="true" />
-            <div className="work-card__back" aria-hidden="true">
+            <div className="work-card__back" aria-hidden={!flipped}>
               <svg className="work-card__print" viewBox="0 0 240 340" preserveAspectRatio="none" fill="none">
                 <path d="M254 80H203L160 123V215L110 265H-10M254 105H212L180 137V225L126 280H-10M254 130H224L200 153V234L143 295H-10M254 155H235L221 170V247L157 310H-10" />
                 <circle cx="160" cy="123" r="3" /><circle cx="180" cy="225" r="3" /><circle cx="110" cy="265" r="3" />
               </svg>
-              <span>Engineering portfolio</span>
+              <span className="work-card__eyebrow">Engineering portfolio</span>
               <strong>AB</strong>
-              <p>Abderraouf Boukhobza<br />Jijel, Algeria</p>
-            </div>
-            <div className="work-card__face">
-              <div className="work-card__photo">
-                <img src="/profile.png" alt="" draggable={false} />
-              </div>
-
-              <div className="work-card__info">
-                <p className="work-card__name">Abderraouf Boukhobza</p>
-                <p className="work-card__role">Backend Engineer</p>
-                <p className="work-card__specialty">Scalable APIs &amp; AI systems</p>
+              <div className="work-card__back-info">
+                <p>Scalable APIs &amp; AI systems</p>
                 <dl className="work-card__details">
                   <div><dt>Stack</dt><dd>NestJS, PostgreSQL, Redis</dd></div>
                   <div><dt>Education</dt><dd>M.Sc. in AI (in progress)</dd></div>
                 </dl>
-                <div className="work-card__footer">
-                  <span>Jijel, Algeria</span>
-                  <span className="work-card__availability">Open to work</span>
-                </div>
+                <p>Jijel, Algeria</p>
               </div>
+            </div>
+            <div className="work-card__face" aria-hidden={flipped}>
+              <div className="work-card__header">
+                <span>Portfolio pass</span>
+                <span>2026</span>
+              </div>
+              <div className="work-card__photo">
+                <img src="/profile.png" alt="" draggable={false} />
+                <span className="work-card__availability">Available for work</span>
+              </div>
+              <div className="work-card__info">
+                <p className="work-card__name">Abderraouf<br />Boukhobza</p>
+                <p className="work-card__role">Backend Engineer</p>
+              </div>
+              <dl className="work-card__footer">
+                <div><dt>GitHub</dt><dd>@Raouf-boukhobza</dd></div>
+                <div><dt>Pass no.</dt><dd>0001</dd></div>
+                <div className="work-card__barcode" aria-hidden="true" />
+              </dl>
             </div>
           </div>
         </div>
